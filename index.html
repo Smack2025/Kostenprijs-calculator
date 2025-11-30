@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Colombia Vida Kostencalculator</title>
+  <meta name="description" content="Bereken kostprijs, marge en verkoopadvies per portie of batch. Genereer offertes voor events. Offline-first.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#111111">
+</head>
+<body>
+  <div class="header">
+    <div>
+      <strong>Colombia Vida Kostencalculator</strong>
+      <div class="small">Ingrediënten → kostprijs → marge → adviesprijs. PWA, offline-first.</div>
+    </div>
+    <div class="toolbar">
+      <select id="currency">
+        <option value="EUR" selected>EUR €</option>
+        <option value="USD">USD $</option>
+        <option value="COP">COP $</option>
+      </select>
+      <button class="btn" id="installBtn" style="display:none">Installeren</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="grid">
+      <!-- Left: inputs -->
+      <div>
+        <div class="card">
+          <h3>Batch & portions</h3>
+          <div class="grid4">
+            <div>
+              <label>Receptnaam</label>
+              <input id="recipeName" placeholder="Empanada kip"/>
+            </div>
+            <div>
+              <label>Batchgrootte (porties)</label>
+              <input id="batchPortions" type="number" step="1" min="1" value="20"/>
+            </div>
+            <div>
+              <label>Event hoeveelheid (stuks)</label>
+              <input id="eventQty" type="number" step="1" min="1" value="50"/>
+            </div>
+            <div>
+              <label>Ronding</label>
+              <select id="rounding">
+                <option value="0.01">€0,01</option>
+                <option value="0.05">€0,05</option>
+                <option value="0.10" selected>€0,10</option>
+                <option value="0.50">€0,50</option>
+                <option value="1.00">€1,00</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid3">
+            <div>
+              <label>Overhead per batch</label>
+              <input id="overheadFixed" type="number" step="0.01" value="0"/>
+            </div>
+            <div>
+              <label>Overhead % op ingrediënten</label>
+              <input id="overheadPct" type="number" step="0.1" value="0"/>
+            </div>
+            <div>
+              <label>Afval/krimp %</label>
+              <input id="shrinkPct" type="number" step="0.1" value="0"/>
+            </div>
+          </div>
+          <div class="grid3">
+            <div>
+              <label>Gewenste marge % (netto)</label>
+              <input id="marginPct" type="number" step="0.1" value="60"/>
+            </div>
+            <div>
+              <label>BTW %</label>
+              <input id="vatPct" type="number" step="0.1" value="9"/>
+            </div>
+            <div>
+              <label>Korting % (event)</label>
+              <input id="discountPct" type="number" step="0.1" value="0"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Ingrediënten</h3>
+          <div class="grid4">
+            <div><label>Naam</label><input id="ingName"/></div>
+            <div><label>Hoeveelheid</label><input id="ingQty" type="number" step="0.01"/></div>
+            <div><label>Eenheid</label><input id="ingUnit" placeholder="g, ml, st"/></div>
+            <div><label>Kostprijs per eenheid</label><input id="ingUnitCost" type="number" step="0.0001"/></div>
+          </div>
+          <div class="toolbar" style="margin-top:10px">
+            <button class="btn" id="addIng">Ingrediënt toevoegen</button>
+            <button class="btn" id="demoIng">Demo vulling</button>
+            <button class="btn" id="clearIng">Lijst leegmaken</button>
+            <button class="btn" id="exportCsv">Export CSV</button>
+            <button class="btn" id="importCsvBtn">Import CSV</button>
+            <input type="file" id="importCsv" accept=".csv,text/csv" style="display:none"/>
+          </div>
+          <table id="ingTable">
+            <thead>
+              <tr>
+                <th>Naam</th>
+                <th class="num">Hoeveelheid</th>
+                <th>Eenheid</th>
+                <th class="num">€/eenh</th>
+                <th class="num">Totaal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: results & quote -->
+      <div>
+        <div class="card">
+          <h3>Resultaat</h3>
+          <canvas id="breakdownChart" width="600" height="280" style="width:100%;max-width:100%;background:#fff;border-radius:10px;margin:8px 0"></canvas>
+          <table>
+            <tbody id="summaryBody"></tbody>
+          </table>
+          <div class="toolbar" style="margin-top:10px">
+            <button class="btn primary" id="recalc">Herbereken</button>
+            <button class="btn" id="printQuote">Print offerte</button>
+            <button class="btn" id="saveLocal">Opslaan</button>
+            <button class="btn" id="loadLocal">Laden</button>
+          </div>
+          <div class="small">* Kostprijzen exclusief BTW, verkoopadvies getoond incl. BTW.</div>
+        </div>
+
+        <div class="card">
+          <h3>Offertepodium</h3>
+          <div class="toolbar" style="margin-bottom:8px">
+            <button class="btn" id="addToMenu">Voeg dit recept toe aan menukaart</button>
+            <button class="btn" id="clearMenu">Menukaart leegmaken</button>
+            <button class="btn" id="exportMenuCsv">Export Menukaart CSV</button>
+            <button class="btn" id="printMenu">Print menukaart</button>
+          </div>
+          <div class="card" style="background:#fefefe;color:#000">
+            <h4 style="margin:0 0 8px 0">Menukaart</h4>
+            <table id="menuTable" style="width:100%"><thead><tr><th>Item</th><th class="num">Prijs (incl. btw)</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div id="quote" style="background:#fff;color:#000;padding:16px;border-radius:12px">
+            <div id="quoteContent"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>© 2025 Colombia Vida — Kostencalculator (MVP)</footer>
+
+  <script src="app.js" defer></script>
+  <script>
+    // PWA install prompt
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; installBtn.style.display='inline-block'; });
+    installBtn?.addEventListener('click', async () => { deferredPrompt?.prompt(); await deferredPrompt?.userChoice; deferredPrompt=null; installBtn.style.display='none'; });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>
